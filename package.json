@@ -1,0 +1,24 @@
+{
+  "name": "pixbar-host",
+  "version": "0.1.0",
+  "description": "App host for the Ulanzi TC002 Pixbar Pixel Clock II",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "once": "tsx src/index.ts --once",
+    "new-app": "tsx scripts/new-app.ts",
+    "preview": "tsx scripts/preview.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

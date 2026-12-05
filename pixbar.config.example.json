@@ -1,0 +1,105 @@
+{
+  "driver": "console",
+  "stock": {
+    "baseUrl": "http://192.168.1.50",
+    "appPrefix": "ph-",
+    "timeoutMs": 5000
+  },
+  "awtrix": {
+    "baseUrl": "http://192.168.1.50",
+    "appPrefix": "ph-",
+    "timeoutMs": 5000
+  },
+  "ui": {
+    "enabled": true,
+    "port": 3000,
+    "host": "127.0.0.1"
+  },
+  "apps": {
+    "hello-pixels": {
+      "enabled": true
+    },
+    "breaking-news": {
+      "enabled": true,
+      "leans": [
+        "right",
+        "left"
+      ],
+      "requireBothSides": true,
+      "feeds": [
+        {
+          "name": "Fox News",
+          "lean": "right",
+          "url": "https://moxie.foxnews.com/google-publisher/latest.xml"
+        },
+        {
+          "name": "Daily Wire",
+          "lean": "right",
+          "url": "https://www.dailywire.com/feeds/rss.xml"
+        },
+        {
+          "name": "The Blaze",
+          "lean": "right",
+          "url": "https://www.theblaze.com/feeds/feed.rss"
+        },
+        {
+          "name": "NY Times",
+          "lean": "left",
+          "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+        },
+        {
+          "name": "Washington Post",
+          "lean": "left",
+          "url": "https://www.washingtonpost.com/arcio/rss/"
+        },
+        {
+          "name": "NBC News",
+          "lean": "left",
+          "url": "https://feeds.nbcnews.com/nbcnews/public/news"
+        },
+        {
+          "name": "MS NOW",
+          "lean": "left",
+          "url": "https://www.ms.now/feed"
+        },
+        {
+          "name": "CNN",
+          "lean": "left",
+          "url": "https://news.google.com/rss/search?q=site:cnn.com+when:1h&hl=en-US&gl=US&ceid=US:en"
+        }
+      ],
+      "triggers": [
+        "breaking",
+        "just in",
+        "developing",
+        "alert:"
+      ],
+      "minSources": 3,
+      "windowMinutes": 90,
+      "maxAlertsPerHour": 4,
+      "scrollRepeats": 2,
+      "alertOnStart": true
+    },
+    "countdown": {
+      "enabled": true,
+      "label": "Xmas",
+      "target": "2026-12-25"
+    },
+    "sports-scores": {
+      "enabled": true,
+      "sport": "soccer",
+      "show": "live",
+      "teams": "",
+      "showLeague": true
+    },
+    "pip": {
+      "enabled": true,
+      "lat": 40.71,
+      "lon": -74.01,
+      "unit": "F",
+      "weather": "auto",
+      "time": "auto",
+      "showTemp": true
+    }
+  }
+}
