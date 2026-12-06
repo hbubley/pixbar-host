@@ -1,31 +1,13 @@
 import { Canvas, rgb, type RGB } from "../../core/canvas.js";
 import { BIG, SMALL, measure } from "../../core/font.js";
 import { DISPLAY } from "../../core/types.js";
-import type { Sky, Weather } from "./weather.js";
+import type { PipLook, SceneSpec } from "./types.js";
 
 /**
  * Pip, a small forest spirit, in scenes that follow the weather, the time of
  * day and the calendar. Every scene is a seamless loop of FRAMES frames: all
  * motion uses periods that divide FRAMES.
  */
-
-export interface SceneSpec {
-  sky: Sky;
-  weather: Weather;
-  /** Clock text, e.g. "2:45", shown big in the top-right. */
-  time?: string;
-  /** Shown under the time when set. */
-  temp?: number;
-  /** e.g. "SAT 5"; takes turns with the temperature under the time. */
-  dateLabel?: string;
-  /** Holiday props (tree, pumpkin). */
-  decorations?: boolean;
-  /** Tea on weekend afternoons. */
-  weekendTea?: boolean;
-  /** Cold enough for a scarf. */
-  cold?: boolean;
-  date: Date;
-}
 
 export const FRAMES = 40;
 export const FRAME_MS = 150;
@@ -153,14 +135,6 @@ function frame(s: SceneSpec, f: number): Canvas {
 }
 
 // ---- Pip ----
-
-interface PipLook {
-  eyes: "open" | "blink" | "closed";
-  lookX: number;
-  lookUp: boolean;
-  sproutSway: number;
-  scarf: boolean;
-}
 
 const PIP_BODY = [
   ".........", // sprout drawn separately

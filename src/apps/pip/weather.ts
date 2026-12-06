@@ -2,14 +2,8 @@
  * Current conditions from Open-Meteo (free, no API key):
  * https://open-meteo.com/en/docs
  */
-export type Weather = "clear" | "cloudy" | "fog" | "rain" | "storm" | "snow";
-export type Sky = "dawn" | "day" | "dusk" | "night";
 
-export interface Conditions {
-  weather: Weather;
-  sky: Sky;
-  temp: number;
-}
+import type { Conditions, Sky, Weather } from "./types.js";
 
 /** WMO weather code -> the scene family we draw. */
 export function weatherFromCode(code: number): Weather {

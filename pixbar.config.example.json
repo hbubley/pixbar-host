@@ -10,6 +10,9 @@
     "appPrefix": "ph-",
     "timeoutMs": 5000
   },
+  "rotation": {
+    "cycleSeconds": 120
+  },
   "ui": {
     "enabled": true,
     "port": 3000,

@@ -229,6 +229,6 @@ export class Scheduler {
 
   async stop({ removeFromClock = true } = {}): Promise<void> {
     for (const slot of this.slots.values()) if (slot.running) await this.stopSlot(slot, removeFromClock);
-    await this.driver.close?.();
+    await this.driver.close?.({ removeFromClock });
   }
 }

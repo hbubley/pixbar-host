@@ -1,4 +1,4 @@
-import type { Headline } from "./rss.js";
+import type { Cluster, Headline } from "./types.js";
 
 /**
  * "Is this big?" heuristics. RSS feeds don't flag breaking news, so a story
@@ -36,12 +36,6 @@ export function markedBreaking(title: string, triggers: string[]): string | null
   const t = title.toLowerCase();
   for (const k of triggers) if (k && t.includes(k.toLowerCase())) return k;
   return null;
-}
-
-export interface Cluster {
-  words: Set<string>;
-  headlines: Headline[];
-  sources: Set<string>;
 }
 
 /** Group recent headlines from all feeds into stories. */

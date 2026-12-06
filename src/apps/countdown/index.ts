@@ -1,11 +1,5 @@
 import { defineApp } from "../../core/types.js";
-
-interface CountdownConfig {
-  label: string;
-  /** ISO date, e.g. "2026-12-25" */
-  target: string;
-  icon?: string;
-}
+import type { CountdownConfig } from "./types.js";
 
 /** Example: config-driven text app with a progress bar. */
 export default defineApp<CountdownConfig>({

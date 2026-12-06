@@ -4,15 +4,7 @@
  * Undocumented, so parse defensively.
  */
 
-export interface League {
-  path: string; // e.g. "soccer/eng.1"
-  tag: string; // short label shown on the ticker
-}
-
-export interface Sport {
-  label: string;
-  leagues: League[];
-}
+import type { Game, GameState, League, Sport } from "./types.js";
 
 export const SPORTS: Record<string, Sport> = {
   soccer: {
@@ -40,19 +32,6 @@ export const SPORTS: Record<string, Sport> = {
   mlb: { label: "MLB", leagues: [{ path: "baseball/mlb", tag: "MLB" }] },
   nhl: { label: "NHL", leagues: [{ path: "hockey/nhl", tag: "NHL" }] },
 };
-
-export type GameState = "pre" | "in" | "post";
-
-export interface Game {
-  id: string;
-  league: string; // tag
-  state: GameState;
-  away: { abbr: string; score: string };
-  home: { abbr: string; score: string };
-  /** "67'", "HT", "Q3 5:21", "Final", "7:30 PM" ... */
-  status: string;
-  start: number;
-}
 
 export async function fetchScoreboard(league: League, timeoutMs = 10_000): Promise<Game[]> {
   const url = `https://site.api.espn.com/apis/site/v2/sports/${league.path}/scoreboard`;

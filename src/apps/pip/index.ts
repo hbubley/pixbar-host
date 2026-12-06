@@ -1,26 +1,8 @@
 import { defineApp } from "../../core/types.js";
 import { encodeCanvases } from "../../core/gif.js";
-import { FRAME_MS, renderScene, type SceneSpec } from "./scenes.js";
-import { fetchConditions, skyFromClock, type Conditions, type Sky, type Weather } from "./weather.js";
-
-interface PipConfig {
-  /** Location for the weather (2 decimals is plenty). */
-  lat?: number;
-  lon?: number;
-  unit: "F" | "C";
-  /** "auto" follows the real weather; anything else forces that scene. */
-  weather: "auto" | Weather;
-  /** "auto" follows sunrise/sunset; anything else forces it. */
-  time: "auto" | Sky;
-  /** Widgets on Pip's screen. */
-  showTime: boolean;
-  showTemp: boolean;
-  showDate: boolean;
-  decorations: boolean;
-  weekendTea: boolean;
-  /** 24-hour clock instead of 12-hour. */
-  clock24: boolean;
-}
+import { FRAME_MS, renderScene } from "./scenes.js";
+import { fetchConditions, skyFromClock } from "./weather.js";
+import type { Conditions, PipConfig, SceneSpec } from "./types.js";
 
 const WEATHER_TTL = 10 * 60_000;
 

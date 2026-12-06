@@ -1,12 +1,6 @@
 /** Minimal dependency-free RSS 2.0 / Atom reader: just what a ticker needs. */
 
-export interface Headline {
-  id: string;
-  title: string;
-  link: string;
-  source: string;
-  published: number; // epoch ms
-}
+import type { Headline } from "./types.js";
 
 const ENTITIES: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",

@@ -7,12 +7,12 @@
 The TC002 Pixbar Pixel Clock II has a 52×16 LED matrix and a small HTTP API, but no easy way to run your own apps on it. pixbar-host runs on a computer on the same network. It calls each app on a timer, draws what the app returns into a 52×16 image using hand-made pixel fonts, and sends that image to the clock. The host also decides what's on screen and for how long, so the clock only has to display pictures.
 
 - **Apps that load themselves:** every folder in `src/apps/` is an app, and `npm run new-app` creates one for you
-- **Drawn on the host:** text, scoreboards and animations are drawn with custom 5px and 7px pixel fonts and sent as PNGs and animated GIFs, so text never overlaps or gets cut off
+- **Drawn on the host:** with the stock driver, text, scoreboards and animations are drawn with custom 5px and 7px pixel fonts and sent as PNGs and animated GIFs, so text is measured to fit and never overlaps
 - **Screen-time split:** give an app a percentage (say Pip 90%) and the others share what's left
 - **Alerts:** an app can show an alert on top of whatever is on screen, then the rotation carries on
 - **Control panel:** turn apps on and off, change their settings and screen time from a browser, with changes saved to your config file
 - **Preview:** `npm run preview` draws what every app would show, as an LED-style PNG, without a clock
-- **Drivers:** Ulanzi's stock firmware (recommended), AWTRIX firmware, or a console dry run
+- **Drivers:** Ulanzi's stock firmware (recommended, and the only one that shows Pip and the scoreboards), AWTRIX firmware (plain text only), or a console dry run
 
 ## Screenshots
 
@@ -62,8 +62,8 @@ npm run dev
 You'll see each app start in the terminal, and the clock switches to the first app with something to show:
 
 ```
-[host] found apps: breaking-news, countdown, hello-pixels, pip, sports-scores
 [stock] connected to http://192.168.1.50 (app ..., mcu ...)
+[host] found apps: breaking-news, countdown, hello-pixels, pip, sports-scores
 [pip] scene: day / cloudy / 78°F
 [host] running 5/5 app(s) via "stock" driver
 [ui] control panel at http://127.0.0.1:3000
@@ -71,7 +71,7 @@ You'll see each app start in the terminal, and the clock switches to the first a
 
 Then open **http://localhost:3000** to turn apps on and off and change their settings.
 
-To try it without a clock, leave `"driver": "console"` (the default). Each update is printed to the terminal instead. Or draw every app to an image:
+To try it without a clock, leave `"driver": "console"` (the default). Each update is printed to the terminal instead. Or draw every app to an image (animated apps like Pip show their first frame):
 
 ```bash
 npm run preview                 # writes preview.png
@@ -81,7 +81,7 @@ npm run preview -- out.png      # or a path of your choice
 | Script | What it does |
 |---|---|
 | `npm run dev` | Runs the host and restarts it when you change a file |
-| `npm run once` | Renders every app once and exits |
+| `npm run once` | Renders every app once, sends it to the clock and exits, leaving it on the clock |
 | `npm run preview` | Draws every enabled app (and any alerts) to an LED-style PNG |
 | `npm run new-app <id>` | Creates `src/apps/<id>/index.ts` from a template |
 | `npm run check` | Type-checks without building |
@@ -180,7 +180,7 @@ Settings:
 
 - **Show**: "Live games only" (default) or "Live + today's games". If nothing matches, the app drops out of the rotation until a game starts.
 - **Only these teams**: a list of abbreviations, e.g. `ARS, LIV`. Leave it blank for all teams.
-- **Show league tag**: shows the league on each scoreboard.
+- **Show league tag**: shows the league on each scoreboard, for sports that cover several leagues (today that's soccer).
 
 To add a sport or league, add it to `SPORTS` in `espn.ts`. ESPN uses paths like `soccer/eng.1` or `basketball/nba`.
 
@@ -243,12 +243,14 @@ export default defineApp({
 
 What `render()` can return (see `AppContent` in `src/core/types.ts`):
 
-- `text`: a string, or coloured fragments. Short text is drawn in the large font. Longer text wraps onto pages in the small font.
-- `pages`: screens of up to two rows, each with left, centre and right parts in their own colours. Sports uses these for its scoreboards.
+- `text`: a string, or coloured fragments. With the stock driver, short text is drawn in the large font and longer text wraps onto pages in the small font. Every driver understands `text`.
 - `draw: [...]`: pixel graphics (pixels, lines, rectangles, circles, text). Coordinates are physical pixels and `(51, 15)` is bottom-right.
-- `image`: a PNG or animated GIF as a data URL. Pip draws its scenes on a `Canvas` and encodes them with `encodeCanvases()` from `src/core/gif.ts`.
 - `progress`: a 0–100 bar along the bottom row.
+- `pages` *(stock driver only)*: screens of up to two rows, each with left, centre and right parts in their own colours. Sports uses these for its scoreboards.
+- `image` *(stock driver only)*: a PNG or animated GIF as a data URL. Pip draws its scenes on a `Canvas` and encodes them with `encodeCanvases()` from `src/core/gif.ts`.
 - Return `null` to hide the app from the rotation.
+
+The AWTRIX driver ignores `pages` and `image`, so if you use `pages`, fill in `text` as well. An app that returns only an image, like Pip, shows nothing on AWTRIX.
 
 Call `notify(content)` to show an alert on top of the rotation.
 
@@ -294,14 +296,15 @@ flowchart LR
   OM[Open-Meteo] -- weather, sunrise/sunset --> Pip[pip]
   ESPN[ESPN scoreboard] -- games & scores --> Sports[sports-scores]
   RSS[News RSS feeds] -- headlines --> News[breaking-news]
-  Pip & Sports & News -- AppContent --> Sched[scheduler]
+  Pip & Sports -- AppContent --> Sched[scheduler]
+  News -- "notify()" --> Driver
   UI[control panel] -- on/off, settings, share --> Sched
-  Sched -- saves --> Cfg[(pixbar.config.json)]
+  UI -- saves --> Cfg[(pixbar.config.json)]
   Sched -- content + screen-time shares --> Driver[stock driver]
   Driver -- renderContent: PNG / GIF --> Clock[TC002 clock]
 ```
 
-The scheduler calls each app's `render()` on its interval and passes the result to the driver. The stock driver turns it into images (`src/core/render.ts`), posts them with `/api/custom`, and switches between apps with `/api/switchDiyApp` according to each app's screen time. It skips sending a screen that hasn't changed, so an animation isn't restarted every few seconds.
+The scheduler calls each app's `render()` on its interval and passes the result to the driver. Alerts from `notify()` go straight to the driver, which shows them on top of the rotation. The stock driver turns it into images (`src/core/render.ts`), posts them with `/api/custom`, and switches between apps with `/api/switchDiyApp` according to each app's screen time. It skips sending a screen that hasn't changed, so an animation isn't restarted every few seconds.
 
 ## Project structure
 
@@ -350,7 +353,7 @@ scripts/
 - The stock firmware can't scroll text, rotate custom apps by itself or show anything beyond plain ASCII text. The host handles all of this itself: it splits long text into pages, switches between apps, and replaces accented and other special characters.
 - The Washington Post RSS feed currently returns 404. The other feeds keep working, and you can turn it off with `"enabled": false`.
 - ESPN's scoreboard API is unofficial and could change without notice.
-- The AWTRIX driver uses the upstream AWTRIX endpoints. The TC002 port of AWTRIX is unofficial, so check its endpoints before relying on it.
+- The AWTRIX driver uses the upstream AWTRIX endpoints and only shows `text` and `draw` content, so Pip and the sports scoreboards don't appear on it. The TC002 port of AWTRIX is unofficial, so check its endpoints before relying on it.
 
 ## Production
 

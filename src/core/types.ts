@@ -136,5 +136,6 @@ export interface Driver {
    * share the remainder). Drivers that don't rotate apps themselves ignore it.
    */
   setShares?(shares: Record<string, number | undefined>, cycleSeconds: number): void;
-  close?(): Promise<void>;
+  /** Shut down. With removeFromClock: false, leave the apps' last content on the clock. */
+  close?(opts?: { removeFromClock?: boolean }): Promise<void>;
 }

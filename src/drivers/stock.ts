@@ -114,11 +114,13 @@ export class StockDriver implements Driver {
       .catch((err) => console.warn("[stock] notification failed:", (err as Error).message));
   }
 
-  async close(): Promise<void> {
+  async close({ removeFromClock = true } = {}): Promise<void> {
     this.closed = true;
     this.clearTimer();
-    // Leave nothing of ours behind on the clock.
-    for (const name of [...this.rotation.keys(), this.opts.appPrefix + NOTIFY_APP]) {
+    // Normally leave nothing of ours behind on the clock; `--once` keeps the
+    // apps it pushed. A half-shown alert is always cleared.
+    const names = removeFromClock ? [...this.rotation.keys()] : [];
+    for (const name of [...names, this.opts.appPrefix + NOTIFY_APP]) {
       await this.postApp(name, {}).catch(() => {});
     }
     this.rotation.clear();

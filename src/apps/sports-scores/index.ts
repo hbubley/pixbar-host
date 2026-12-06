@@ -1,18 +1,6 @@
 import { defineApp, type Page, type TextFragment } from "../../core/types.js";
-import { SPORTS, fetchScoreboard, type Game } from "./espn.js";
-
-interface SportsConfig {
-  /** Key of SPORTS, chosen from the dropdown. */
-  sport: string;
-  /** "live" = games in progress only; "today" = live + upcoming + finals today. */
-  show: "live" | "today";
-  /** Optional comma-separated team abbreviations, e.g. "ARS, LIV, KC". */
-  teams: string;
-  /** Prefix each game with its league (useful for soccer). */
-  showLeague: boolean;
-  maxGames: number;
-  icon?: string;
-}
+import { SPORTS, fetchScoreboard } from "./espn.js";
+import type { Game, SportsConfig } from "./types.js";
 
 const COLORS = {
   live: "2ECC71",
