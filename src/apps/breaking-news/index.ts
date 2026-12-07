@@ -21,7 +21,7 @@ export default defineApp<BreakingNewsConfig>({
       { name: "The Blaze", lean: "right", url: "https://www.theblaze.com/feeds/feed.rss" },
       // left-leaning
       { name: "NY Times", lean: "left", url: "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml" },
-      { name: "Washington Post", lean: "left", url: "https://www.washingtonpost.com/arcio/rss/" },
+      { name: "Washington Post", lean: "left", url: "https://feeds.washingtonpost.com/rss/national" },
       { name: "NBC News", lean: "left", url: "https://feeds.nbcnews.com/nbcnews/public/news" },
       { name: "MS NOW", lean: "left", url: "https://www.ms.now/feed" },
       {

@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { loadConfig } from "./core/config.js";
 import { discoverApps } from "./core/registry.js";
 import { Scheduler } from "./core/scheduler.js";
@@ -28,4 +29,9 @@ if (once) {
   };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
+  // A long-running host shouldn't die (and freeze the clock on its last frame)
+  // over one stray network error, e.g. a socket torn down while the Mac slept.
+  // Log it in full so the cause is visible, and keep going.
+  process.on("uncaughtException", (err) => console.error("[host] uncaught exception (continuing):", inspect(err)));
+  process.on("unhandledRejection", (err) => console.error("[host] unhandled rejection (continuing):", inspect(err)));
 }
