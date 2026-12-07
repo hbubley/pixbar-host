@@ -351,7 +351,7 @@ scripts/
 ## Known issues
 
 - The stock firmware can't scroll text, rotate custom apps by itself or show anything beyond plain ASCII text. The host handles all of this itself: it splits long text into pages, switches between apps, and replaces accented and other special characters.
-- The Washington Post RSS feed currently returns 404. The other feeds keep working, and you can turn it off with `"enabled": false`.
+- The clock only shows what the host sends it, so if the computer running the host sleeps, the clock stays on the last screen (including a stale time). Run the host on something that's always on, or on a Mac keep it awake with `caffeinate -i npm run dev`.
 - ESPN's scoreboard API is unofficial and could change without notice.
 - The AWTRIX driver uses the upstream AWTRIX endpoints and only shows `text` and `draw` content, so Pip and the sports scoreboards don't appear on it. The TC002 port of AWTRIX is unofficial, so check its endpoints before relying on it.
 
