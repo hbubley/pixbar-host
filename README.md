@@ -64,7 +64,7 @@ You'll see each app start in the terminal, and the clock switches to the first a
 ```
 [stock] connected to http://192.168.1.50 (app ..., mcu ...)
 [host] found apps: breaking-news, countdown, hello-pixels, pip, sports-scores
-[pip] scene: day / cloudy / 78°F
+[pip] scene: day / cloudy / Flying a kite + Twig wand / 78°F
 [host] running 5/5 app(s) via "stock" driver
 [ui] control panel at http://127.0.0.1:3000
 ```
@@ -126,33 +126,55 @@ Apps with nothing to show (no games on, or breaking news between alerts) give th
 
 ### Pip (`src/apps/pip`)
 
-A small, creamy-grey forest spirit with a leaf sprout, in a looping animated scene that follows:
+A small forest spirit with a leaf sprout who wanders around the left of the screen, in a looping animated scene. What Pip is doing changes every 15 minutes, taking turns through five activities for each time of day:
+
+| Time of day | Activities |
+|---|---|
+| Dawn | Wake-up stretch, watering the flowers, morning hops, birdsong (a bird lands on Pip's sprout), berry picking |
+| Day | Chasing a butterfly, flying a kite, playing ball, blowing bubbles, tea time |
+| Dusk | Lantern stroll, catching fireflies, campfire (toasting a marshmallow), watching the sunset, gone fishing |
+| Night | Fast asleep, stargazing (with a shooting star), moonlight dance, sleepwalking, owl friend |
+
+Every 5 minutes, Pip may also have a nature toy out, if one fits what he's doing. Toys he holds need his side free, toys on the ground need him to stay in one spot, and some depend on the weather or season:
+
+| Kind | Toys |
+|---|---|
+| Play | Acorn yo-yo, pinecone toss, dandelion puff (dry weather), leaf boat (sails the puddle in the rain), seed-pod rattle, twig wand, maple spinner, snail race |
+| Make and collect | Pebble stacking, flower crown, acorn-cap whistle, mushroom umbrella (in the rain), feather |
+| Seasonal | Snowball (snow), autumn leaf pile (September to November), cherry-blossom petal (March to May) |
+
+The scene around Pip follows:
 
 - **Weather** (live from Open-Meteo, refreshed every 10 minutes):
-  - clear: sun, butterfly and flowers
+  - clear: sun and flowers by day
   - cloudy
-  - rain: a leaf umbrella and puddle
+  - rain: a leaf umbrella and puddle. Outdoor-only activities (kite, bubbles, campfire and so on) are skipped
   - storm: lightning as well
   - snow: Pip looks up at the flakes
-  - fog: lantern and glowing motes
+  - fog: glowing motes
 - **Time of day**, worked out from your local sunrise and sunset:
   - dawn and dusk skies, with fireflies at dusk
-  - a moon and stars at night, while Pip sleeps
+  - a moon and stars at night
 - **Calendar**:
   - a scarf when it's cold or in December
   - a pumpkin in late October and a tree in mid-December
-  - tea on weekends
 
-| Setting | Options |
-|---|---|
-| Weather | Live weather, or force clear / cloudy / rain / storm / snow / fog |
-| Time of day | Follow the sun, or force dawn / day / dusk / night |
-| Widget: time | Large clock in the top-right |
-| 24-hour clock | 24-hour instead of 12-hour time |
-| Widget: temperature | Current temperature under the time |
-| Widget: date | e.g. `SAT 5`. Takes turns with the temperature when both are on |
-| Holiday decorations | The pumpkin and tree |
-| Weekend tea | The weekend tea scene |
+Pip's card in the control panel shows a live preview of what's on the clock. Its settings:
+
+| Section | Setting | Options |
+|---|---|---|
+| Look | Shape | Round, egg, chubby, square, cat ears or wispy |
+| | On his head | Sprout, flower, big leaf, mushroom cap, glowing antenna or nothing |
+| | Eyes | Big and shiny, little dots, tall ovals or sleepy |
+| | Colours | Body, head, eyes and cheeks, each with a colour picker. Rosy cheeks can be turned off |
+| Scenes | Scenes | Tick the activities you want, grouped by time of day. If every one for a time of day is off, Pip uses all of them |
+| | New scene every | 5, 15 or 30 minutes, or every hour |
+| Toys | Toys come out | Never, sometimes, often, or always (when one fits) |
+| | Toys | Tick the toys you want |
+| Weather and time | Weather | Live weather, or force clear / cloudy / rain / storm / snow / fog |
+| | Time of day | Follow the sun, or force dawn / day / dusk / night |
+| Widgets | Time, 24-hour clock, temperature, date | The date takes turns with the temperature when both are on |
+| | Holiday decorations | The pumpkin and tree |
 
 Also in `pixbar.config.json`: `lat`, `lon` and `unit` (`"F"` or `"C"`). Without `lat`/`lon`, Pip uses the computer's clock for day and night and shows clear weather. Only your coordinates, rounded to 2 decimal places, are sent to Open-Meteo.
 
@@ -258,15 +280,22 @@ App options go in `pixbar.config.json` under `apps["<id>"]`, or set `"enabled": 
 
 ### App settings in the control panel
 
-Any app can add dropdowns, checkboxes or text boxes to the control panel by declaring `settings`:
+Any app can add dropdowns, checkboxes, text boxes, colour pickers or checklists to the control panel by declaring `settings`:
 
 ```ts
 settings: [
   { key: "sport", label: "Sport", type: "select", options: [{ value: "nba", label: "NBA" }] },
   { key: "showLeague", label: "Show league tag", type: "boolean" },
   { key: "teams", label: "Only these teams", type: "text", placeholder: "ARS, LIV" },
+  { key: "accent", label: "Accent colour", type: "color" }, // "#RRGGBB"
+  {
+    key: "leaguesOff", label: "Leagues", type: "checklist", invert: true,
+    groups: [{ label: "Europe", options: [{ value: "epl", label: "EPL" }, { value: "laliga", label: "La Liga" }] }],
+  },
 ],
 ```
+
+A checklist saves a list of the ticked values; with `invert: true` it saves the unticked ones instead, so options added later start out ticked. Give fields a `section` to show them under a heading. Apps that draw an `image` also get a live preview on their card.
 
 When you change a setting, the matching key in the app's config is updated and saved to `pixbar.config.json`, and the app restarts with the new value.
 
@@ -329,7 +358,7 @@ src/
     server.ts         control panel + JSON API (node:http)
     page.ts           the control panel page
   apps/
-    pip/              forest spirit scenes, weather and sky
+    pip/              forest spirit: activities, scenes, weather and sky
     sports-scores/    ESPN scoreboards
     breaking-news/    RSS feeds and big-story detection
     countdown/        days until a date

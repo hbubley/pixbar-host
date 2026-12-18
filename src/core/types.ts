@@ -95,10 +95,28 @@ export interface AppContext<TConfig = Record<string, unknown>> {
  * A setting shown in the control panel. Changing it updates the app's config
  * key of the same name, saves it, and restarts the app.
  */
-export type SettingField =
-  | { key: string; label: string; type: "select"; options: { value: string; label: string }[] }
-  | { key: string; label: string; type: "boolean" }
-  | { key: string; label: string; type: "text"; placeholder?: string };
+export type SettingField = (
+  | { type: "select"; options: SettingOption[] }
+  | { type: "boolean" }
+  | { type: "text"; placeholder?: string }
+  /** "#RRGGBB" from a colour picker. */
+  | { type: "color" }
+  /**
+   * Tick boxes, saved as a list of values. With `invert`, the list holds the
+   * values that are *unticked*, so items added later start out ticked.
+   */
+  | { type: "checklist"; groups: { label: string; options: SettingOption[] }[]; invert?: boolean }
+) & {
+  key: string;
+  label: string;
+  /** Fields with the same section are shown together under that heading. */
+  section?: string;
+};
+
+export interface SettingOption {
+  value: string;
+  label: string;
+}
 
 export interface PixbarApp<TConfig = Record<string, unknown>> {
   /** Unique, lowercase, dash-separated. Used as the app name on the clock. */
