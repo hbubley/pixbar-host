@@ -37,6 +37,24 @@ export const PAGE = /* html */ `<!doctype html>
   .field select, .field input[type=text] { flex:1; max-width:62%; font:inherit; color:var(--text); background:var(--field);
     border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
   .field input[type=checkbox] { width:18px; height:18px; accent-color:var(--on); }
+  .field input[type=color] { width:56px; height:32px; padding:2px; border:1px solid var(--line); border-radius:8px;
+    background:var(--field); cursor:pointer; }
+  .section { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);
+    margin:8px 0 -2px; }
+  .section:first-child { margin-top:0; }
+  .checks { border:1px solid var(--line); border-radius:10px; background:var(--field); font-size:14px; }
+  .checks summary { cursor:pointer; padding:8px 12px; display:flex; justify-content:space-between; gap:12px; }
+  .checks summary small { color:var(--muted); }
+  .checks .groups { display:grid; gap:12px; padding:4px 12px 12px; }
+  .checks .group b { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:600;
+    color:var(--muted); margin-bottom:4px; }
+  .checks .group b button { font:inherit; font-weight:400; color:var(--muted); background:none; border:0; cursor:pointer;
+    text-decoration:underline; padding:0; }
+  .checks .opts { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:4px 12px; }
+  .checks label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+  .checks input { width:16px; height:16px; accent-color:var(--on); flex:none; }
+  .preview { margin:12px 0 0 20px; background:#000; border-radius:10px; padding:10px; }
+  .preview img { display:block; width:100%; aspect-ratio:52/16; image-rendering:pixelated; }
   .share { display:flex; align-items:center; gap:10px; margin:12px 0 0 20px; font-size:14px; }
   .share span { color:var(--muted); }
   .share .bar { flex:1; height:6px; border-radius:99px; background:var(--line); overflow:hidden; }
@@ -62,11 +80,35 @@ const ago = (iso) => {
   return s < 60 ? s + "s ago" : Math.round(s / 60) + "m ago";
 };
 
+// Checklists that are expanded, so the 5-second refresh doesn't fold them back up.
+const openLists = new Set();
+
+function checklist(app, f, attrs) {
+  const v = Array.isArray(app.values[f.key]) ? app.values[f.key] : [];
+  const on = (o) => (f.invert ? !v.includes(o.value) : v.includes(o.value));
+  const all = f.groups.flatMap((g) => g.options);
+  const id = app.id + ":" + f.key;
+  return \`<details class="checks" data-list="\${esc(id)}" \${openLists.has(id) ? "open" : ""}>
+      <summary><span>\${esc(f.label)}</span><small>\${all.filter(on).length} of \${all.length} on</small></summary>
+      <div class="groups">\${f.groups.map((g) => \`
+        <div class="group">
+          <b>\${esc(g.label)} <span><button type="button" data-all="1">all</button> · <button type="button" data-all="0">none</button></span></b>
+          <div class="opts">\${g.options.map((o) => \`
+            <label><input type="checkbox" \${attrs} data-invert="\${f.invert ? 1 : 0}" value="\${esc(o.value)}" \${on(o) ? "checked" : ""}>\${esc(o.label)}</label>\`).join("")}
+          </div>
+        </div>\`).join("")}
+      </div>
+    </details>\`;
+}
+
 function field(app, f) {
   const v = app.values[f.key];
   const attrs = \`data-app="\${esc(app.id)}" data-key="\${esc(f.key)}" data-type="\${f.type}"\`;
   let control;
-  if (f.type === "select") {
+  if (f.type === "checklist") return checklist(app, f, attrs);
+  if (f.type === "color") {
+    control = \`<input type="color" \${attrs} value="\${esc(v)}">\`;
+  } else if (f.type === "select") {
     control = \`<select \${attrs}>\${f.options.map((o) =>
       \`<option value="\${esc(o.value)}" \${o.value === v ? "selected" : ""}>\${esc(o.label)}</option>\`).join("")}</select>\`;
   } else if (f.type === "boolean") {
@@ -108,18 +150,46 @@ function card(a) {
         </label>
       </div>
       \${a.enabled ? share(a) : ""}
-      \${a.settings.length ? \`<div class="settings">\${a.settings.map((f) => field(a, f)).join("")}</div>\` : ""}
+      \${a.enabled && a.preview ? \`<div class="preview" data-preview="\${esc(a.id)}"></div>\` : ""}
+      \${a.settings.length ? \`<div class="settings">\${settings(a)}</div>\` : ""}
     </div>\`;
+}
+
+function settings(a) {
+  let section;
+  return a.settings.map((f) => {
+    const head = f.section && f.section !== section ? \`<div class="section">\${esc(f.section)}</div>\` : "";
+    section = f.section;
+    return head + field(a, f);
+  }).join("");
+}
+
+// Reuse preview images across refreshes so animations don't restart every 5 seconds.
+const previews = new Map();
+function placePreviews(apps) {
+  for (const a of apps) {
+    const slot = list.querySelector(\`[data-preview="\${CSS.escape(a.id)}"]\`);
+    if (!slot) continue;
+    let img = previews.get(a.id);
+    if (!img || img.dataset.src !== a.preview) {
+      img = new Image();
+      img.alt = a.name + " on the clock";
+      img.src = img.dataset.src = a.preview;
+      previews.set(a.id, img);
+    }
+    slot.appendChild(img);
+  }
 }
 
 async function load() {
   // Don't redraw under someone's fingers while they edit a field.
   const el = document.activeElement;
-  if (el && list.contains(el) && el.matches("select, input[type=text], input[type=number]")) return;
+  if (el && list.contains(el) && el.matches("select, input[type=text], input[type=number], input[type=color]")) return;
   const data = await (await fetch("/api/apps")).json();
   document.getElementById("driver").textContent = "driver: " + data.driver;
   cycle = data.cycleSeconds || 120;
   list.innerHTML = data.apps.length ? data.apps.map(card).join("") : '<p class="empty">No apps in src/apps yet.</p>';
+  placePreviews(data.apps);
 }
 
 async function post(url, body, el) {
@@ -141,11 +211,33 @@ list.addEventListener("change", (e) => {
     const v = el.value.trim();
     return post("/api/apps/" + el.dataset.share + "/share", { share: v === "" ? null : Number(v) }, el);
   }
+  if (el.dataset.type === "checklist") return saveChecklist(el);
   if (el.dataset.key) {
     const value = el.dataset.type === "boolean" ? el.checked : el.value;
     return post("/api/apps/" + el.dataset.app + "/settings", { [el.dataset.key]: value }, el);
   }
 });
+/** Save a checklist: the ticked values, or with invert the unticked ones. */
+function saveChecklist(el) {
+  const box = el.closest(".checks");
+  const boxes = [...box.querySelectorAll("input[type=checkbox]")];
+  const invert = el.dataset.invert === "1";
+  const value = boxes.filter((b) => b.checked !== invert).map((b) => b.value);
+  return post("/api/apps/" + el.dataset.app + "/settings", { [el.dataset.key]: value }, el);
+}
+list.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-all]");
+  if (!btn) return;
+  const boxes = [...btn.closest(".group").querySelectorAll("input[type=checkbox]")];
+  boxes.forEach((b) => (b.checked = btn.dataset.all === "1"));
+  if (boxes.length) saveChecklist(boxes[0]);
+});
+list.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (!d.dataset || !d.dataset.list) return;
+  if (d.open) openLists.add(d.dataset.list);
+  else openLists.delete(d.dataset.list);
+}, true);
 list.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.matches("input[type=text], input[type=number]")) e.target.blur();
 });

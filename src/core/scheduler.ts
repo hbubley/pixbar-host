@@ -22,6 +22,8 @@ interface Slot {
   gen: number;
   lastRender?: string;
   lastError?: string;
+  /** Last image the app drew (data URL), for the control panel. */
+  preview?: string;
 }
 
 export interface AppStatus {
@@ -40,6 +42,8 @@ export interface AppStatus {
   share?: number;
   /** Resulting % of the rotation (0 when disabled or nothing to show). */
   effectiveShare: number;
+  /** Last image the app drew (data URL), if it draws images. */
+  preview?: string;
 }
 
 export class Scheduler {
@@ -85,6 +89,7 @@ export class Scheduler {
       ),
       share: this.explicitShare(s.app.id),
       effectiveShare: shares[s.app.id] ?? 0,
+      preview: s.running ? s.preview : undefined,
     }));
   }
 
@@ -140,6 +145,13 @@ export class Scheduler {
       if (f.type === "boolean" && typeof value !== "boolean") throw new Error(`${key} must be true/false`);
       if (f.type === "text" && (typeof value !== "string" || value.length > 200))
         throw new Error(`${key} must be text under 200 characters`);
+      if (f.type === "color" && (typeof value !== "string" || !/^#[0-9a-f]{6}$/i.test(value)))
+        throw new Error(`${key} must be a colour like #A1B2C3`);
+      if (f.type === "checklist") {
+        const allowed = new Set(f.groups.flatMap((g) => g.options.map((o) => o.value)));
+        if (!Array.isArray(value) || !value.every((v) => typeof v === "string" && allowed.has(v)))
+          throw new Error(`invalid value for ${key}`);
+      }
     }
     this.config.apps[id] = { ...this.config.apps[id], ...patch };
     if (slot.running) {
@@ -210,6 +222,7 @@ export class Scheduler {
     try {
       const content = await slot.app.render(slot.ctx);
       if (!slot.running || gen !== slot.gen) return; // toggled or restarted while rendering
+      slot.preview = content?.image?.data;
       if (content) {
         await this.driver.pushApp(slot.app.id, content);
         slot.onClock = true;

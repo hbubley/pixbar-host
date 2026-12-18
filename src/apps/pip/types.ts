@@ -18,8 +18,11 @@ export interface SceneSpec {
   dateLabel?: string;
   /** Holiday props (tree, pumpkin). */
   decorations?: boolean;
-  /** Tea on weekend afternoons. */
-  weekendTea?: boolean;
+  /** Id of what Pip is doing (see activities.ts). */
+  activity: string;
+  /** Id of the toy he has out, if any (see toys.ts). */
+  toy?: string;
+  style?: PipStyle;
   /** Cold enough for a scarf. */
   cold?: boolean;
   date: Date;
@@ -33,12 +36,35 @@ export const PipEyes = {
 
 export type PipEyes = (typeof PipEyes)[keyof typeof PipEyes];
 
+export type PipShape = "round" | "egg" | "chubby" | "square" | "cat" | "ghost";
+export type PipTop = "sprout" | "flower" | "leaf" | "mushroom" | "antenna" | "none";
+export type PipEyeStyle = "big" | "dots" | "tall" | "sleepy";
+
+/** How Pip looks: picked in the control panel. Colours are 0xRRGGBB. */
+export interface PipStyle {
+  shape: PipShape;
+  top: PipTop;
+  eyes: PipEyeStyle;
+  body: number;
+  cheek: number;
+  topColor: number;
+  eye: number;
+  cheeks: boolean;
+}
+
 export interface PipLook {
   eyes: PipEyes;
   lookX: number;
   lookUp: boolean;
   sproutSway: number;
   scarf: boolean;
+  /** Mid-step: feet drawn closer together. */
+  step?: boolean;
+  /** Off the ground: feet tucked away. */
+  airborne?: boolean;
+  /** Stretching or breathing in: a row taller. */
+  stretch?: boolean;
+  mouth?: "o" | "yawn";
 }
 
 export const TempUnit = {
@@ -62,7 +88,23 @@ export interface PipConfig {
   showTemp: boolean;
   showDate: boolean;
   decorations: boolean;
-  weekendTea: boolean;
+  /** Activity ids switched off in the control panel. */
+  scenesOff: string[];
+  /** Minutes between activity changes. */
+  sceneMinutes: string;
+  /** How often Pip has a toy out: "never" | "sometimes" | "often" | "always". */
+  toyChance: string;
+  /** Toy ids switched off in the control panel. */
+  toysOff: string[];
+  shape: PipShape;
+  top: PipTop;
+  eyes: PipEyeStyle;
+  /** "#RRGGBB" colours. */
+  bodyColor: string;
+  cheekColor: string;
+  topColor: string;
+  eyeColor: string;
+  cheeks: boolean;
   /** 24-hour clock instead of 12-hour. */
   clock24: boolean;
 }
